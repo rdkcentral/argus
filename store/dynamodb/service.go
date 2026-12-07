@@ -13,9 +13,9 @@ import (
 	awsv2attr "github.com/aws/aws-sdk-go-v2/feature/dynamodb/attributevalue"
 	awsv2dynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	awsv2dynamodbTypes "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
-	"github.com/xmidt-org/argus/model"
-	"github.com/xmidt-org/argus/store"
-	"github.com/xmidt-org/argus/store/db/metric"
+	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/argus/store"
+	"github.com/rdkcentral/argus/store/db/metric"
 )
 
 var (

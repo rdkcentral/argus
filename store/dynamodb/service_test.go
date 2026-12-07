@@ -14,11 +14,11 @@ import (
 	awsv2dynamodbTypes "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
+	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/argus/store"
+	"github.com/rdkcentral/argus/store/db/metric"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
-	"github.com/xmidt-org/argus/model"
-	"github.com/xmidt-org/argus/store"
-	"github.com/xmidt-org/argus/store/db/metric"
 )
 
 var (

@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/xmidt-org/argus/model"
+	"github.com/rdkcentral/argus/model"
 	"github.com/xmidt-org/httpaux/erraux"
 )
 

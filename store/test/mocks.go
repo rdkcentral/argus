@@ -4,9 +4,9 @@
 package test
 
 import (
+	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/argus/store"
 	"github.com/stretchr/testify/mock"
-	"github.com/xmidt-org/argus/model"
-	"github.com/xmidt-org/argus/store"
 )
 
 type MockDB struct {

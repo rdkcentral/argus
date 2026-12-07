@@ -7,8 +7,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/rdkcentral/argus/model"
 	"github.com/stretchr/testify/assert"
-	"github.com/xmidt-org/argus/model"
 )
 
 func TestGetItemEndpoint(t *testing.T) {

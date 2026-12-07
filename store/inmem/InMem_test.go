@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/argus/store"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"github.com/stretchr/testify/suite"
-	"github.com/xmidt-org/argus/model"
-	"github.com/xmidt-org/argus/store"
 )
 
 type InMemTestSuite struct {

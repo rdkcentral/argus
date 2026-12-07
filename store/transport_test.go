@@ -14,9 +14,9 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/rdkcentral/argus/auth"
+	"github.com/rdkcentral/argus/model"
 	"github.com/stretchr/testify/assert"
-	"github.com/xmidt-org/argus/auth"
-	"github.com/xmidt-org/argus/model"
 	"github.com/xmidt-org/bascule"
 	"github.com/xmidt-org/httpaux/erraux"
 	"github.com/xmidt-org/sallust"

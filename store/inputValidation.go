@@ -7,8 +7,8 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/rdkcentral/argus/model"
 	"github.com/spf13/cast"
-	"github.com/xmidt-org/argus/model"
 )
 
 // IDFormatRegexSource helps validate the ID on incoming requests.

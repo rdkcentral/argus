@@ -4,11 +4,11 @@
 package db
 
 import (
-	"github.com/xmidt-org/argus/store"
-	"github.com/xmidt-org/argus/store/cassandra"
-	"github.com/xmidt-org/argus/store/db/metric"
-	"github.com/xmidt-org/argus/store/dynamodb"
-	"github.com/xmidt-org/argus/store/inmem"
+	"github.com/rdkcentral/argus/store"
+	"github.com/rdkcentral/argus/store/cassandra"
+	"github.com/rdkcentral/argus/store/db/metric"
+	"github.com/rdkcentral/argus/store/dynamodb"
+	"github.com/rdkcentral/argus/store/inmem"
 	"github.com/xmidt-org/arrange"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
