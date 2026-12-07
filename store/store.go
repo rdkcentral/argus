@@ -4,7 +4,7 @@
 package store
 
 import (
-	"github.com/xmidt-org/argus/model"
+	"github.com/rdkcentral/argus/model"
 )
 
 const (

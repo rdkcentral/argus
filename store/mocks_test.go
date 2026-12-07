@@ -6,8 +6,8 @@
 package store
 
 import (
+	"github.com/rdkcentral/argus/model"
 	"github.com/stretchr/testify/mock"
-	"github.com/xmidt-org/argus/model"
 )
 
 type MockDAO struct {

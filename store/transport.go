@@ -16,8 +16,8 @@ import (
 
 	kithttp "github.com/go-kit/kit/transport/http"
 	"github.com/gorilla/mux"
-	"github.com/xmidt-org/argus/auth"
-	"github.com/xmidt-org/argus/model"
+	"github.com/rdkcentral/argus/auth"
+	"github.com/rdkcentral/argus/model"
 	"github.com/xmidt-org/bascule"
 	"go.uber.org/zap"
 )

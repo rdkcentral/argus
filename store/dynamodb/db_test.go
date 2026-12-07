@@ -7,9 +7,9 @@ import (
 	"testing"
 
 	awsv2dynamodbTypes "github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
+	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/argus/store"
 	"github.com/stretchr/testify/assert"
-	"github.com/xmidt-org/argus/model"
-	"github.com/xmidt-org/argus/store"
 )
 
 var (

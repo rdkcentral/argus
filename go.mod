@@ -1,4 +1,4 @@
-module github.com/xmidt-org/argus
+module github.com/rdkcentral/argus
 
 go 1.27.3
 

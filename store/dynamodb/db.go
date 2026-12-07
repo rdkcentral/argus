@@ -14,9 +14,9 @@ import (
 	awsConfigV2 "github.com/aws/aws-sdk-go-v2/config"
 	awsCredsV2 "github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/go-playground/validator/v10"
-	"github.com/xmidt-org/argus/model"
-	"github.com/xmidt-org/argus/store"
-	"github.com/xmidt-org/argus/store/db/metric"
+	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/argus/store"
+	"github.com/rdkcentral/argus/store/db/metric"
 	"github.com/xmidt-org/httpaux/erraux"
 )
 

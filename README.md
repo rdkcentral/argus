@@ -1,10 +1,14 @@
 # argus
 (pronounced "ar-gus")
 
-[![Build Status](https://github.com/xmidt-org/argus/actions/workflows/ci.yml/badge.svg)](https://github.com/xmidt-org/argus/actions/workflows/ci.yml)
-[![codecov.io](http://codecov.io/github/xmidt-org/argus/coverage.svg?branch=main)](http://codecov.io/github/xmidt-org/argus?branch=main)
-[![Apache V2 License](http://img.shields.io/badge/license-Apache%20V2-blue.svg)](https://github.com/xmidt-org/argus/blob/main/LICENSE)
-[![GitHub Release](https://img.shields.io/github/release/xmidt-org/argus.svg)](https://github.com/xmidt-org/argus/releases)
+[![Build Status](https://github.com/rdkcentral/argus/actions/workflows/ci.yml/badge.svg)](https://github.com/rdkcentral/argus/actions/workflows/ci.yml)
+[![Apache V2 License](http://img.shields.io/badge/license-Apache%20V2-blue.svg)](https://github.com/rdkcentral/argus/blob/main/LICENSE)
+[![GitHub Release](https://img.shields.io/github/release/rdkcentral/argus.svg)](https://github.com/rdkcentral/argus/releases)
+
+> [!NOTE]
+> This repository moved from [xmidt-org/argus](https://github.com/xmidt-org/argus).
+> The Go module path is now `github.com/rdkcentral/argus`. To migrate, change
+> imports of `github.com/xmidt-org/argus` to `github.com/rdkcentral/argus`.
 
 ## Summary
 The [XMiDT](https://xmidt.io/) server for storing webhooks to be used by
@@ -103,7 +107,7 @@ object with the given ID was found).  Note that a PUT operation on an existing
 record may also result in "403 Forbidden" error.
 
 **Note:** If a service using Argus must submit JSON data with duplicate fields,
-please see [this](https://github.com/xmidt-org/argus/issues/60) issue for
+please see [this](https://github.com/rdkcentral/argus/issues/60) issue for
 details on expected behavior.
 
 ### List - `store/{bucket}` endpoint
@@ -176,15 +180,15 @@ version 1.11 or greater. Find more information on the [Go website](https://golan
 
 You can directly use `go get` to put the Argus binary into your `GOPATH`:
 ```bash
-go get github.com/xmidt-org/argus
+go get github.com/rdkcentral/argus
 ```
 
 You can also clone the repository yourself and build using make:
 
 ```bash
-mkdir -p $GOPATH/src/github.com/xmidt-org
-cd $GOPATH/src/github.com/xmidt-org
-git clone git@github.com:xmidt-org/argus.git
+mkdir -p $GOPATH/src/github.com/rdkcentral
+cd $GOPATH/src/github.com/rdkcentral
+git clone git@github.com:rdkcentral/argus.git
 cd argus
 make build
 ```
@@ -226,10 +230,10 @@ docker build -t argus:local -f deploy/Dockerfile .
 ```
 This allows you to test local changes to a dependency. For example, you can
 build a Argus image with the changes to an upcoming changes to
-[webpa-common](https://github.com/xmidt-org/webpa-common) by using the
+[webpa-common](https://github.com/rdkcentral/webpa-common) by using the
 [replace](https://golang.org/ref/mod#go) directive in your go.mod file like so:
 ```
-replace github.com/xmidt-org/webpa-common v1.10.2-0.20200604164000-f07406b4eb63 => ../webpa-common
+replace github.com/rdkcentral/webpa-common v1.10.2-0.20200604164000-f07406b4eb63 => ../webpa-common
 ```
 **Note:** if you omit `go mod vendor`, your build will fail as the path
 `../webpa-common` does not exist on the builder container.

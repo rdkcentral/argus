@@ -10,8 +10,8 @@ import (
 
 	"github.com/gocql/gocql"
 	"github.com/hailocab/go-hostpool"
-	"github.com/xmidt-org/argus/model"
-	"github.com/xmidt-org/argus/store"
+	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/argus/store"
 )
 
 type dbStore interface {

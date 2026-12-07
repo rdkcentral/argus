@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/xmidt-org/argus/model"
-	"github.com/xmidt-org/argus/store"
+	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/argus/store"
 )
 
 type expireableItem struct {

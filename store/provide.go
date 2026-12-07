@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"time"
 
-	"github.com/xmidt-org/argus/auth"
+	"github.com/rdkcentral/argus/auth"
 	"go.uber.org/fx"
 )
 
