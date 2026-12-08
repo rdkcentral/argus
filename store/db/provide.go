@@ -4,12 +4,12 @@
 package db
 
 import (
+	"github.com/rdkcentral/argus/internal/viperfx"
 	"github.com/rdkcentral/argus/store"
 	"github.com/rdkcentral/argus/store/cassandra"
 	"github.com/rdkcentral/argus/store/db/metric"
 	"github.com/rdkcentral/argus/store/dynamodb"
 	"github.com/rdkcentral/argus/store/inmem"
-	"github.com/xmidt-org/arrange"
 	"go.uber.org/fx"
 	"go.uber.org/zap"
 )
@@ -32,7 +32,7 @@ type SetupIn struct {
 func Provide() fx.Option {
 	return fx.Options(
 		fx.Provide(
-			arrange.UnmarshalKey("store", Configs{}),
+			viperfx.Unmarshal("store", Configs{}),
 			SetupStore,
 		),
 	)

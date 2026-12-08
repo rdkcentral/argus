@@ -9,17 +9,18 @@ import (
 	"os"
 
 	"github.com/rdkcentral/argus/auth"
+	"github.com/rdkcentral/argus/internal/viperfx"
 	"github.com/rdkcentral/argus/store"
 	"github.com/rdkcentral/argus/store/db"
 	"github.com/rdkcentral/argus/store/db/metric"
 	"github.com/rdkcentral/candlelight"
+	"github.com/rdkcentral/touchstone"
+	"github.com/rdkcentral/touchstone/touchhttp"
 	"github.com/spf13/pflag"
-	"github.com/xmidt-org/arrange"
-	"github.com/xmidt-org/bascule/basculechecks"
-	"github.com/xmidt-org/bascule/basculehttp"
-	"github.com/xmidt-org/touchstone"
-	"github.com/xmidt-org/touchstone/touchhttp"
+	"github.com/spf13/viper"
 	"go.uber.org/fx"
+	"go.uber.org/fx/fxevent"
+	"go.uber.org/zap"
 )
 
 const (
@@ -34,59 +35,68 @@ var (
 	BuildTime = "undefined"
 )
 
-type CandlelightConfigIn struct {
+type tracingIn struct {
 	fx.In
-	C candlelight.Config `name:"tracing_initial_config" optional:"true"`
+	Config candlelight.Config
+	Logger *zap.Logger
 }
 
-func main() {
-	v, logger, err := setup(os.Args[1:])
+func loadTracing(in tracingIn) (candlelight.Tracing, error) {
+	cfg := in.Config
+	cfg.ApplicationName = applicationName
+
+	tracing, err := candlelight.New(cfg)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		return candlelight.Tracing{}, err
 	}
-	app := fx.New(
-		arrange.LoggerFunc(logger.Sugar().Infof),
-		arrange.ForViper(v),
+
+	in.Logger.Info("tracing status", zap.Bool("enabled", !tracing.IsNoop()))
+	return tracing, nil
+}
+
+// newApp assembles the argus application from its configuration.
+func newApp(v *viper.Viper, logger *zap.Logger) fx.Option {
+	return fx.Options(
+		fx.WithLogger(func() fxevent.Logger {
+			return &fxevent.ZapLogger{Logger: logger}
+		}),
 		fx.Supply(logger),
+		fx.Supply(v),
 		metric.ProvideMetrics(),
-		auth.Provide("authx.inbound"),
+		auth.Provide(v),
 		touchhttp.Provide(),
 		touchstone.Provide(),
 		store.ProvideHandlers(),
 		db.Provide(),
 		fx.Provide(
 			consts,
-			arrange.UnmarshalKey("userInputValidation", store.UserInputValidationConfig{}),
-			arrange.UnmarshalKey("prometheus", touchstone.Config{}),
-			arrange.UnmarshalKey("prometheus.handler", touchhttp.Config{}),
-			fx.Annotated{
-				Name:   "encoded_basic_auths",
-				Target: arrange.UnmarshalKey("authx.inbound", basculehttp.EncodedBasicKeys{}),
-			},
-			arrange.UnmarshalKey("authx.inbound.capabilities", basculechecks.CapabilitiesValidatorConfig{}),
-			fx.Annotated{
-				Name:   "tracing_initial_config",
-				Target: arrange.UnmarshalKey("tracing", candlelight.Config{}),
-			},
-			func(in CandlelightConfigIn) candlelight.Config {
-				in.C.ApplicationName = applicationName
-				return in.C
-			},
-			candlelight.New,
+			viperfx.Unmarshal("userInputValidation", store.UserInputValidationConfig{}),
+			viperfx.Unmarshal("prometheus", touchstone.Config{}),
+			viperfx.Unmarshal("prometheus.handler", touchhttp.Config{}),
+			viperfx.Unmarshal("tracing", candlelight.Config{}),
+			loadTracing,
 		),
 		provideServers(),
 	)
+}
 
-	switch err := app.Err(); {
-	case errors.Is(err, pflag.ErrHelp):
+func main() {
+	v, logger, err := setup(os.Args[1:])
+	if errors.Is(err, pflag.ErrHelp) {
 		return
-	case err == nil:
-		app.Run()
-	default:
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	app := fx.New(newApp(v, logger))
+	if err := app.Err(); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
 	}
+
+	app.Run()
 }
 
 // Provide the constants in the main package for other uber fx components to use.
