@@ -8,7 +8,7 @@ import (
 	"net/http"
 
 	"github.com/rdkcentral/argus/model"
-	"github.com/xmidt-org/httpaux/erraux"
+	"github.com/rdkcentral/httpaux/erraux"
 )
 
 // Sentinel internal errors.

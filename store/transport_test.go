@@ -16,10 +16,10 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/rdkcentral/argus/auth"
 	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/httpaux/erraux"
+	"github.com/rdkcentral/sallust"
 	"github.com/stretchr/testify/assert"
 	"github.com/xmidt-org/bascule"
-	"github.com/xmidt-org/httpaux/erraux"
-	"github.com/xmidt-org/sallust"
 )
 
 func TestEncodeError(t *testing.T) {

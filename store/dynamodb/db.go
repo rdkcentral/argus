@@ -17,7 +17,7 @@ import (
 	"github.com/rdkcentral/argus/model"
 	"github.com/rdkcentral/argus/store"
 	"github.com/rdkcentral/argus/store/db/metric"
-	"github.com/xmidt-org/httpaux/erraux"
+	"github.com/rdkcentral/httpaux/erraux"
 )
 
 // DynamoDB is the path to the configuration structure
