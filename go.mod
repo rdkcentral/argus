@@ -28,7 +28,7 @@ require (
 	github.com/xmidt-org/bascule v0.11.7
 	github.com/xmidt-org/clortho v0.0.4
 	github.com/xmidt-org/touchstone v0.1.10
-	go.opentelemetry.io/contrib/instrumentation/github.com/gorilla/mux/otelmux v0.72.0
+	go.opentelemetry.io/contrib/instrumentation/github.com/gorilla/mux/otelmux v0.73.0
 	go.uber.org/fx v1.24.0
 	go.uber.org/zap v1.28.0
 )
