@@ -222,8 +222,24 @@ func (l listener) onAuthenticate(e bascule.AuthenticateEvent[*http.Request]) {
 		zap.String("outcome", outcome),
 		zap.String("method", e.Source.Method),
 		zap.String("path", e.Source.URL.EscapedPath()),
-		zap.Error(e.Err),
+		zap.Error(loggableError(e.Err)),
 	)
+}
+
+// errUnsupportedScheme stands in for bascule's UnsupportedSchemeError in the
+// logs.
+var errUnsupportedScheme = errors.New("unsupported authorization scheme")
+
+// loggableError returns err with nothing from the Authorization header in it.
+// bascule's UnsupportedSchemeError quotes the header's first word, which is
+// the credential itself when a client leaves out the scheme.
+func loggableError(err error) error {
+	var use *basculehttp.UnsupportedSchemeError
+	if errors.As(err, &use) {
+		return errUnsupportedScheme
+	}
+
+	return err
 }
 
 func (l listener) onAuthorize(e bascule.AuthorizeEvent[*http.Request]) {

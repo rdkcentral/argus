@@ -109,7 +109,7 @@ func (lc *legacyKeysConfig) translate(client keyClientConfig, logger *zap.Logger
 
 	case template != "":
 		logger.Warn("ignoring jwtValidator.Config.Resolve.Template: it has no "+keyIDParameter+" placeholder",
-			zap.String("template", template))
+			zap.String("template", redactURL(template)))
 	}
 
 	logger.Warn("jwtValidator.Config is the old key configuration; move it to jwtValidator.keySets and jwtValidator.perKeys")
@@ -145,6 +145,20 @@ func newClorthoConfig(cfg keysConfig, logger *zap.Logger) clorthofx.Config {
 	}
 
 	return out
+}
+
+// redactURL hides the password in a URL, so that it can be logged.
+func redactURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return "<unparseable URL>"
+	}
+
+	if _, hasPassword := u.User.Password(); !hasPassword {
+		return raw
+	}
+
+	return u.Redacted()
 }
 
 // isHTTPSource reports whether a key set source is reached over http or https
