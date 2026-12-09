@@ -4,9 +4,9 @@
 package auth
 
 import (
+	"github.com/rdkcentral/argus/internal/viperfx"
+	"github.com/rdkcentral/bascule"
 	"github.com/spf13/cast"
-	"github.com/xmidt-org/arrange"
-	"github.com/xmidt-org/bascule"
 	"go.uber.org/fx"
 )
 
@@ -34,9 +34,9 @@ type AccessLevel struct {
 	AttributeKey string
 }
 
-// accessLevelResolver lets users of accessLevelBearerTokenFactory determine what access level value is assigned to a
-// request based on its capabilities.
-type accessLevelResolver func(bascule.Attributes) int
+// accessLevelResolver determines the access level assigned to a request from
+// its JWT's claims.
+type accessLevelResolver func(bascule.AttributesAccessor) int
 
 type accessLevelCapabilitySource struct {
 	// Name is the capability we will search for inside the capability list pointed by path.
@@ -57,7 +57,7 @@ type accessLevelConfig struct {
 func defaultAccessLevel() AccessLevel {
 	return AccessLevel{
 		AttributeKey: DefaultAccessLevelAttributeKey,
-		Resolve: func(_ bascule.Attributes) int {
+		Resolve: func(bascule.AttributesAccessor) int {
 			return DefaultAccessLevelAttributeValue
 		},
 	}
@@ -80,8 +80,8 @@ func validateAccessLevelConfig(config *accessLevelConfig) {
 func newContainsAttributeAccessLevel(config *accessLevelConfig) AccessLevel {
 	validateAccessLevelConfig(config)
 
-	resolve := func(attributes bascule.Attributes) int {
-		capabilitiesClaim, ok := bascule.GetNestedAttribute(attributes, config.CapabilitySource.Path...)
+	resolve := func(attributes bascule.AttributesAccessor) int {
+		capabilitiesClaim, ok := bascule.GetAttribute[any](attributes, config.CapabilitySource.Path...)
 		if !ok {
 			return DefaultAccessLevelAttributeValue
 		}
@@ -102,16 +102,14 @@ func newContainsAttributeAccessLevel(config *accessLevelConfig) AccessLevel {
 	}
 }
 
+// provideAccessLevel provides the AccessLevel from the configuration at key.
+// Every setting has a default, so an absent section still grants elevated
+// access to a JWT with the xmidt:svc:admin capability.
 func provideAccessLevel(key string) fx.Option {
-	return fx.Options(
-		fx.Provide(
-			arrange.UnmarshalKey(key, &accessLevelConfig{}),
-			func(c *accessLevelConfig) AccessLevel {
-				if c == nil {
-					return defaultAccessLevel()
-				}
-				return newContainsAttributeAccessLevel(c)
-			},
-		),
+	return fx.Provide(
+		viperfx.Unmarshal(key, accessLevelConfig{}),
+		func(c accessLevelConfig) AccessLevel {
+			return newContainsAttributeAccessLevel(&c)
+		},
 	)
 }

@@ -14,7 +14,7 @@ import (
 	"github.com/rdkcentral/argus/model"
 	"github.com/rdkcentral/argus/store"
 	"github.com/rdkcentral/argus/store/db/metric"
-	"github.com/xmidt-org/touchstone/touchtest"
+	"github.com/rdkcentral/touchstone/touchtest"
 )
 
 func setupUpdateCalls(u *mockMeasuresUpdater, consumedCapacity *awsv2dynamodbTypes.ConsumedCapacity, err error, now time.Time) {

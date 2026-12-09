@@ -166,9 +166,8 @@ userInputValidation:
 # Authorization Credentials
 ##############################################################################
 jwtValidator:
-  Config:
-    Resolve:
-      Template: (( grab $THEMIS_ENDPOINT || "http://themis:6500/keys/{keyID}" ))
+  perKeys:
+    - template: (( grab $THEMIS_ENDPOINT || "http://themis:6500/keys/{keyID}" ))
 
 # can we remove all of this section?
 authx:

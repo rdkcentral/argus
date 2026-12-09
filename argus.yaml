@@ -154,34 +154,66 @@ userInputValidation:
 # Authorization Credentials
 ##############################################################################
 # clorthoConfig groups options around clortho configuration.
+# jwtValidator says where the keys that verify JWTs come from.  Without this
+# section the Bearer scheme is not accepted, and only basic credentials work.
+# Keys are fetched by clortho (github.com/rdkcentral/clortho); see its
+# KeySetConfig, PerKeyConfig and FixedKeyConfig for every option.
+#
+# A key set source, or a key server, must give every key a kid, and must not
+# serve symmetric keys.  A JWT with no kid header is looked up as "current".
+#
+# The older form, jwtValidator.Config.Refresh.Sources and
+# jwtValidator.Config.Resolve.Template, is still read when none of keySets,
+# perKeys and fixed is set, and a warning is logged.
 jwtValidator:
-  Config:
-    Resolve:
-      # Template is a URI template used to fetch keys.  This template may
-      # use a single parameter named keyID, e.g. http://keys.com/{keyID}.
-      # This field is required and has no default.
-      Template: "http://localhost/{key_name}"
-    Refresh:
-      Sources:
-        # URI is the location where keys are served.  By default, clortho supports
-        # file://, http://, and https:// URIs, as well as standard file system paths
-        # such as /etc/foo/bar.jwk.
-        #
-        # This field is required and has no default.
-        - URI: "http://localhost/available"
+  # client configures the HTTP client used to fetch keys.
+  # (Optional)
+  client:
+    # clientTimeout bounds a whole exchange with a key server.
+    # (Optional) defaults to 30s
+    clientTimeout: 30s
+    # netDialerTimeout bounds connecting to a key server.
+    # (Optional) defaults to 5s
+    netDialerTimeout: 5s
+
+  # keySets are servers, or files, that publish a whole key set.  They are
+  # polled on a schedule, and every key they serve is kept by its kid.
+  keySets:
+    - sources:
+        # uri is a file path, or a file, http or https URI.  Required.
+        - uri: "http://localhost:6500/available"
+          # refreshInterval is the time between refreshes when the server
+          # gives no Cache-Control max-age.
+          # (Optional) defaults to 24h
+          refreshInterval: 24h
+          # minRefreshInterval is the shortest time between refreshes, and the
+          # wait before most failed refreshes are retried.
+          # (Optional) defaults to 10m
+          minRefreshInterval: 10m
+
+  # perKeys are servers that serve one key per request.  A key is fetched the
+  # first time a JWT names its kid.  These are asked only when no key set has
+  # the key.
+  # perKeys:
+  #   # template is the key's URL, with {keyID} where the kid goes.  Required.
+  #   - template: "http://localhost:6500/keys/{keyID}"
+
 authx:
   inbound:
     # basic is a list of Basic Auth credentials intended to be used for local testing purposes.
     # WARNING! Be sure to remove this from your production config.
     basic: ["dXNlcjpwYXNz"]
 
-    # bearer contains all the configuration needed for a JWT validator.
+    # bearer configures how JWTs are validated.
+    # (Optional)
     bearer:
-      key:
-        factory:
-          uri: "http://localhost:6500/keys/docker"
-        purpose: 0
-        updateInterval: 24h
+      # leeway is how far, in seconds, each time claim may be missed by and the
+      # token still be accepted: exp after expiry, nbf and iat before.
+      # (Optional) each defaults to 0
+      leeway:
+        exp: 0
+        nbf: 0
+        iat: 0
 
     # accessLevel defines config around the injection of an attribute to bascule tokens
     # which application code can leverage to decide if a given request is allowed to execute some operation.
@@ -233,11 +265,15 @@ authx:
 
     # # {prefix}{endpoint}:{method}
 
-    # # The prefix can be a regular expression.  If it's empty, no capability check
-    # # is done.  The endpoint is a regular expression that should match the endpoint
-    # # the request was sent to. The method is usually the method of the request, such as
-    # # GET.  The accept all method is a catchall string that indicates the capability
-    # # is approved for all methods.
+    # # The prefix is a regular expression matched against the start of the
+    # # capability.  If it's empty, every capability is checked.  The endpoint is a
+    # # regular expression matched against the start of the request path, with
+    # # /api/v1 removed, e.g. store/.* or /store/.*.  The method is the request's
+    # # method in lower case, such as get, or the accept all method.  Basic
+    # # credentials are not checked.
+    # #
+    # # A JWT must also carry allowedResources.allowedPartners: in enforce mode a
+    # # JWT without it is rejected.
     # # (Optional)
     # capabilities:
     #   # type provides the mode for capability checking.
@@ -248,10 +284,11 @@ authx:
     #   # methods for a specific endpoint.
     #   acceptAllMethod: "all"
     #   # endpointBuckets provides regular expressions to use against the request
-    #   # endpoint in order to group requests for a metric label.
+    #   # path, with /api/v1 removed and starting with /, in order to group
+    #   # requests for a metric label.
     #   endpointBuckets:
-    #     - "store\\b"
-    #     - "store/.*\\b"
+    #     - "/store\\b"
+    #     - "/store/.*\\b"
 
 # tracing provides configuration around traces using OpenTelemetry.
 # (Optional). By default, a 'noop' tracer provider is used and tracing is disabled.

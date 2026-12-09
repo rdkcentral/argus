@@ -16,10 +16,10 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/rdkcentral/argus/auth"
 	"github.com/rdkcentral/argus/model"
+	"github.com/rdkcentral/bascule"
 	"github.com/rdkcentral/httpaux/erraux"
 	"github.com/rdkcentral/sallust"
 	"github.com/stretchr/testify/assert"
-	"github.com/xmidt-org/bascule"
 )
 
 func TestEncodeError(t *testing.T) {
@@ -520,14 +520,8 @@ func TestHasElevatedAccess(t *testing.T) {
 				attributesMap[attributeKey] = tc.AttributeValue
 			}
 
-			attributes := bascule.NewAttributes(attributesMap)
-
-			auth := bascule.Authentication{
-				Token: bascule.NewToken("Bearer", "testUser", attributes),
-			}
-
 			if tc.IncludeBasculeAuth {
-				ctx = bascule.WithAuthentication(ctx, auth)
+				ctx = bascule.WithToken(ctx, testToken{principal: "testUser", attributes: attributesMap})
 			}
 
 			assert.Equal(tc.Expected, hasElevatedAccess(ctx, attributeKey))
@@ -537,14 +531,25 @@ func TestHasElevatedAccess(t *testing.T) {
 }
 
 func withElevatedAccess(ctx context.Context) context.Context {
-	attributes := bascule.NewAttributes(map[string]interface{}{
-		auth.DefaultAccessLevelAttributeKey: auth.ElevatedAccessLevelAttributeValue,
+	return bascule.WithToken(ctx, testToken{
+		principal: "testUser",
+		attributes: map[string]any{
+			auth.DefaultAccessLevelAttributeKey: auth.ElevatedAccessLevelAttributeValue,
+		},
 	})
-	basculeAuth := bascule.Authentication{
-		Authorization: bascule.Authorization("Bearer"),
-		Token:         bascule.NewToken("Bearer", "testUser", attributes),
-	}
-	return bascule.WithAuthentication(ctx, basculeAuth)
+}
+
+// testToken is a bascule token with attributes, as auth.JWTToken is.
+type testToken struct {
+	principal  string
+	attributes map[string]any
+}
+
+func (t testToken) Principal() string { return t.principal }
+
+func (t testToken) Get(key string) (any, bool) {
+	v, ok := t.attributes[key]
+	return v, ok
 }
 
 func getTestTransportConfig() *transportConfig {

@@ -10,7 +10,6 @@ import (
 	"github.com/rdkcentral/sallust"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
-	"github.com/xmidt-org/arrange"
 	"go.uber.org/zap"
 )
 
@@ -57,9 +56,8 @@ func setup(args []string) (*viper.Viper, *zap.Logger, error) {
 	}
 
 	var c sallust.Config
-	err = v.UnmarshalKey("logging", &c, arrange.ComposeDecodeHooks(sallust.DecodeHook))
-	if err != nil {
-		return v, l, err
+	if err := v.UnmarshalKey("logging", &c); err != nil {
+		return v, l, fmt.Errorf("failed to read logging config: %w", err)
 	}
 
 	l, err = c.Build()

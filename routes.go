@@ -6,18 +6,27 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"sync"
 
 	"github.com/gorilla/mux"
 	"github.com/justinas/alice"
+	"github.com/rdkcentral/argus/internal/viperfx"
 	"github.com/rdkcentral/argus/store"
+	"github.com/rdkcentral/arrange/arrangehttp"
 	"github.com/rdkcentral/candlelight"
 	"github.com/rdkcentral/httpaux"
-	"github.com/xmidt-org/arrange"
-	"github.com/xmidt-org/arrange/arrangehttp"
-	"github.com/xmidt-org/touchstone"
-	"github.com/xmidt-org/touchstone/touchhttp"
+	"github.com/rdkcentral/touchstone"
+	"github.com/rdkcentral/touchstone/touchhttp"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gorilla/mux/otelmux"
 	"go.uber.org/fx"
+)
+
+// The HTTP servers.  Each name is both the name of the server's *mux.Router
+// component and the prefix of the components arrangehttp builds it from.
+const (
+	primaryServer = "server_primary"
+	healthServer  = "server_health"
+	metricsServer = "server_metrics"
 )
 
 type PrimaryRouterIn struct {
@@ -44,14 +53,9 @@ type MetricRouterIn struct {
 	Handler touchhttp.Handler
 }
 
-type PrimaryMMIn struct {
+type HealthRouterIn struct {
 	fx.In
-	Primary alice.Chain `name:"middleware_primary_metrics"`
-}
-
-type HealthMMIn struct {
-	fx.In
-	Health alice.Chain `name:"middleware_health_metrics"`
+	Router *mux.Router `name:"server_health"`
 }
 
 type MetricMiddlewareOut struct {
@@ -60,39 +64,75 @@ type MetricMiddlewareOut struct {
 	Health  alice.Chain `name:"middleware_health_metrics"`
 }
 
+// serialShutdowner lets several goroutines ask the application to shut down
+// at once.  arrangehttp has every server report its exit through the
+// application's fx.Shutdowner, and when the application stops all of the
+// servers do so together.
+type serialShutdowner struct {
+	lock     sync.Mutex
+	delegate fx.Shutdowner
+}
+
+func (s *serialShutdowner) Shutdown(opts ...fx.ShutdownOption) error {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+
+	return s.delegate.Shutdown(opts...)
+}
+
+func serializeShutdown(sh fx.Shutdowner) fx.Shutdowner {
+	return &serialShutdowner{delegate: sh}
+}
+
+// nameTag is the fx tag for a named component.
+func nameTag(name string) string {
+	return fmt.Sprintf(`name:"%s"`, name)
+}
+
+// provideServer wires one HTTP server into the application.  It provides a
+// *mux.Router component called name for routes to be added to, unmarshals the
+// server's configuration from key, and binds the server to the application
+// lifecycle.
+//
+// When middleware is not empty it names an alice.Chain component that wraps
+// the whole router, so that it sees every request.
+func provideServer(name, key, middleware string) fx.Option {
+	handler := fx.Annotate(
+		func(r *mux.Router) http.Handler { return r },
+		fx.ParamTags(nameTag(name)),
+		fx.ResultTags(nameTag(name+".handler")),
+	)
+	if middleware != "" {
+		handler = fx.Annotate(
+			func(r *mux.Router, chain alice.Chain) http.Handler { return chain.Then(r) },
+			fx.ParamTags(nameTag(name), nameTag(middleware)),
+			fx.ResultTags(nameTag(name+".handler")),
+		)
+	}
+
+	return fx.Options(
+		fx.Provide(
+			fx.Annotate(mux.NewRouter, fx.ResultTags(nameTag(name))),
+			handler,
+			fx.Annotate(
+				viperfx.Unmarshal(key, arrangehttp.ServerConfig{}),
+				fx.ResultTags(nameTag(name+".config")),
+			),
+		),
+		arrangehttp.ProvideServer(name),
+	)
+}
+
 func provideServers() fx.Option {
 	return fx.Options(
-		arrangehttp.Server{
-			Name: "server_primary",
-			Key:  "servers.primary",
-			Inject: arrange.Inject{
-				PrimaryMMIn{},
-			},
-		}.Provide(),
-		fx.Provide(
-			metricMiddleware,
-		),
-		arrangehttp.Server{
-			Name: "server_health",
-			Key:  "servers.health",
-			Inject: arrange.Inject{
-				HealthMMIn{},
-			},
-			Invoke: arrange.Invoke{
-				func(r *mux.Router) {
-					r.Handle("/health", httpaux.ConstantHandler{
-						StatusCode: http.StatusOK,
-					}).Methods("GET")
-				},
-			},
-		}.Provide(),
-		arrangehttp.Server{
-			Name: "server_metrics",
-			Key:  "servers.metrics",
-		}.Provide(),
-
+		fx.Provide(metricMiddleware),
+		fx.Decorate(serializeShutdown),
+		provideServer(primaryServer, "servers.primary", "middleware_primary_metrics"),
+		provideServer(healthServer, "servers.health", "middleware_health_metrics"),
+		provideServer(metricsServer, "servers.metrics", ""),
 		fx.Invoke(
 			handlePrimaryEndpoint,
+			handleHealthEndpoint,
 			handleMetricEndpoint,
 		),
 	)
@@ -135,6 +175,12 @@ func metricMiddleware(f *touchstone.Factory) (out MetricMiddlewareOut) {
 	out.Health = alice.New(health.Then)
 
 	return
+}
+
+func handleHealthEndpoint(in HealthRouterIn) {
+	in.Router.Handle("/health", httpaux.ConstantHandler{
+		StatusCode: http.StatusOK,
+	}).Methods("GET")
 }
 
 func handleMetricEndpoint(in MetricRouterIn) {

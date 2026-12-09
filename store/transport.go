@@ -18,7 +18,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/rdkcentral/argus/auth"
 	"github.com/rdkcentral/argus/model"
-	"github.com/xmidt-org/bascule"
+	"github.com/rdkcentral/bascule"
 	"go.uber.org/zap"
 )
 
@@ -251,16 +251,15 @@ func Sha256HexDigest(message string) string {
 }
 
 func hasElevatedAccess(ctx context.Context, accessLevelAttributeKey string) bool {
-	basculeAuth, ok := bascule.FromContext(ctx)
+	token, ok := bascule.Get(ctx)
 	if !ok {
 		return false
 	}
-	attributes := basculeAuth.Token.Attributes()
-	attribute, ok := attributes.Get(accessLevelAttributeKey)
+	attributes, ok := token.(bascule.AttributesAccessor)
 	if !ok {
 		return false
 	}
-	accessLevel, ok := attribute.(int)
+	accessLevel, ok := bascule.GetAttribute[int](attributes, accessLevelAttributeKey)
 	if !ok {
 		return false
 	}
