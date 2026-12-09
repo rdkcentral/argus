@@ -54,6 +54,10 @@ func (bt BasicToken) Principal() string { return bt.principal }
 // Get returns no attributes.
 func (bt BasicToken) Get(string) (any, bool) { return nil, false }
 
+// noSuchUserStandIn is compared against when the user name is not
+// configured.  It contains a NUL, which no configured password does.
+const noSuchUserStandIn = "\x00 no such user"
+
 // basicParser accepts the configured basic credentials.
 type basicParser struct {
 	passwords map[string]string
@@ -98,8 +102,14 @@ func (bp *basicParser) Parse(_ context.Context, value string) (bascule.Token, er
 		return nil, newParseError(errors.Join(bascule.ErrInvalidCredentials, err))
 	}
 
-	expected, ok := bp.passwords[user]
-	if !ok || subtle.ConstantTimeCompare([]byte(expected), []byte(password)) != 1 {
+	// Compare against a stand-in for an unknown user too, so that the time
+	// taken does not reveal which user names exist.
+	expected, known := bp.passwords[user]
+	if !known {
+		expected = noSuchUserStandIn
+	}
+
+	if subtle.ConstantTimeCompare([]byte(expected), []byte(password)) != 1 || !known {
 		return nil, newParseError(bascule.ErrBadCredentials)
 	}
 

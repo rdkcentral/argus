@@ -15,35 +15,50 @@ import (
 	"go.uber.org/zap"
 )
 
-// sanitizeHeaders returns a copy of headers with sensitive values redacted.
-// Authorization is replaced by Authorization-Type, which holds only its scheme.
-func sanitizeHeaders(headers http.Header) http.Header {
-	filtered := headers.Clone()
+// loggedHeaders are the only request headers written to the logs.  Everything
+// else is left out, so that a credential in a header nobody thought of is not
+// logged either.
+var loggedHeaders = []string{
+	"Accept",
+	"Content-Length",
+	"Content-Type",
+	"Traceparent",
+	"User-Agent",
+	"X-Forwarded-For",
+	"X-Xmidt-Owner",
+	candlelight.HeaderWPATIDKeyName,
+}
 
-	// Replace Authorization with only the auth scheme (for example, "Bearer").
-	if authHeader := filtered.Get("Authorization"); authHeader != "" {
-		filtered.Del("Authorization")
-		if scheme, _, ok := strings.Cut(authHeader, " "); ok {
-			filtered.Set("Authorization-Type", scheme)
+// knownSchemes are the Authorization schemes whose names are logged.  Any
+// other scheme is logged as "other", since a malformed header can put a
+// credential where the scheme belongs.
+var knownSchemes = map[string]string{
+	"basic":  "Basic",
+	"bearer": "Bearer",
+}
+
+// loggableHeaders returns the request headers that are safe to log: those in
+// loggedHeaders, and Authorization-Type, which holds only the Authorization
+// header's scheme.
+func loggableHeaders(headers http.Header) http.Header {
+	out := make(http.Header, len(loggedHeaders)+1)
+	for _, name := range loggedHeaders {
+		if values := headers.Values(name); len(values) > 0 {
+			out[http.CanonicalHeaderKey(name)] = append([]string(nil), values...)
 		}
 	}
 
-	// Redact other commonly sensitive authentication/session headers.
-	sensitiveHeaders := []string{
-		"Cookie",
-		"Set-Cookie",
-		"Proxy-Authorization",
-		"X-Api-Key",
-		"X-Auth-Token",
-		"X-Csrf-Token",
-	}
-	for _, h := range sensitiveHeaders {
-		if filtered.Get(h) != "" {
-			filtered.Set(h, "[REDACTED]")
+	if authorization := headers.Get("Authorization"); authorization != "" {
+		scheme, _, _ := strings.Cut(authorization, " ")
+		name, ok := knownSchemes[strings.ToLower(scheme)]
+		if !ok {
+			name = "other"
 		}
+
+		out.Set("Authorization-Type", name)
 	}
 
-	return filtered
+	return out
 }
 
 // setRequestLogger puts a logger for the request in its context, with the
@@ -63,12 +78,10 @@ func setRequestLogger(logger *zap.Logger) alice.Constructor {
 			}
 
 			l := logger.With(
-				zap.Any("request.Headers", sanitizeHeaders(r.Header)),
+				zap.Any("request.Headers", loggableHeaders(r.Header)),
 				zap.String("request.URL", r.URL.EscapedPath()),
 				zap.String("request.Method", r.Method),
 				zap.String("request.address", source),
-				zap.String("request.path", r.URL.Path),
-				zap.String("request.query", r.URL.RawQuery),
 				zap.String("request.tid", tid),
 			)
 
