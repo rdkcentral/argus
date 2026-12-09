@@ -15,14 +15,31 @@ import (
 	"go.uber.org/zap"
 )
 
-// sanitizeHeaders returns the headers with the Authorization header replaced
-// by Authorization-Type, which holds only its scheme.
+// sanitizeHeaders returns a copy of headers with sensitive values redacted.
+// Authorization is replaced by Authorization-Type, which holds only its scheme.
 func sanitizeHeaders(headers http.Header) http.Header {
 	filtered := headers.Clone()
+
+	// Replace Authorization with only the auth scheme (for example, "Bearer").
 	if authHeader := filtered.Get("Authorization"); authHeader != "" {
 		filtered.Del("Authorization")
 		if scheme, _, ok := strings.Cut(authHeader, " "); ok {
 			filtered.Set("Authorization-Type", scheme)
+		}
+	}
+
+	// Redact other commonly sensitive authentication/session headers.
+	sensitiveHeaders := []string{
+		"Cookie",
+		"Set-Cookie",
+		"Proxy-Authorization",
+		"X-Api-Key",
+		"X-Auth-Token",
+		"X-Csrf-Token",
+	}
+	for _, h := range sensitiveHeaders {
+		if filtered.Get(h) != "" {
+			filtered.Set(h, "[REDACTED]")
 		}
 	}
 
